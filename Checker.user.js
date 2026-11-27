@@ -1,18 +1,20 @@
 // ==UserScript==
 // @name        ChatGPT 降智检测
 // @namespace   https://github.com/EpochTX/OpenAIsm
-// @version     1.4
+// @version     1.5
 // @description ChatGPT 降智一键检测脚本
 // @author      epochtx
 // @match       https://chatgpt.com/*
 // @match       https://chat.openai.com/*
+// @updateURL   https://raw.githubusercontent.com/EpochTX/OpenAIsm/main/Checker.user.js
+// @downloadURL https://raw.githubusercontent.com/EpochTX/OpenAIsm/main/Checker.user.js
 // @grant       none
 // ==/UserScript==
 
 (() => {
     "use strict";
 
-    const VERSION = "1.4";
+    const VERSION = "1.5";
 
     if (window.__CHATGPT_ROUTE_CHECKER_V6__) {
         return;
@@ -32,7 +34,7 @@
         requestModel: null,
         thinkingEffort: null,
         serverModel: null,
-        isCollapsed: false
+        isCollapsed: true
     };
 
     const oldPanel = document.getElementById("__chatgpt_route_checker_panel__");
@@ -45,118 +47,134 @@
     styleEl.id = "__chatgpt_route_checker_style__";
     styleEl.textContent = `
         #__chatgpt_route_checker_panel__ {
+            --rc-bg: rgba(255,255,255,.94);
+            --rc-text: #202124;
+            --rc-muted: #666c76;
+            --rc-border: rgba(20,24,33,.12);
+            --rc-surface: rgba(20,24,33,.045);
+            --rc-accent: #2563eb;
+            --rc-good: #087d59;
+            --rc-warn: #93610b;
+            --rc-bad: #b42336;
             position: fixed;
-            right: 20px;
+            right: 16px;
             bottom: 20px;
             z-index: 2147483647;
-            width: 320px;
-            background: rgba(20, 20, 25, 0.85);
-            backdrop-filter: blur(16px) saturate(180%);
-            -webkit-backdrop-filter: blur(16px) saturate(180%);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 16px;
-            color: #f4f4f5;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04);
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            overflow: hidden;
-            user-select: none;
+            box-sizing: border-box;
+            width: min(312px, calc(100vw - 16px));
+            max-width: calc(100vw - 16px);
+            max-height: calc(100vh - 16px);
+            overflow: auto;
+            background: var(--rc-bg);
+            color: var(--rc-text);
+            border: 1px solid var(--rc-border);
+            border-radius: 18px;
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            box-shadow: 0 8px 30px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+            font: 13px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             touch-action: none;
+            user-select: none;
             cursor: grab;
+        }
+        @media (prefers-color-scheme: dark) {
+            #__chatgpt_route_checker_panel__ {
+                --rc-bg: rgba(29,30,34,.94);
+                --rc-text: #f1f3f5;
+                --rc-muted: #a6adb8;
+                --rc-border: rgba(255,255,255,.12);
+                --rc-surface: rgba(255,255,255,.06);
+                --rc-accent: #93b8ff;
+                --rc-good: #6ee7b7;
+                --rc-warn: #f9cb73;
+                --rc-bad: #fda4af;
+            }
+        }
+        :root.dark #__chatgpt_route_checker_panel__, :root[data-theme="dark"] #__chatgpt_route_checker_panel__ {
+            --rc-bg: rgba(29,30,34,.94);
+            --rc-text: #f1f3f5;
+            --rc-muted: #a6adb8;
+            --rc-border: rgba(255,255,255,.12);
+            --rc-surface: rgba(255,255,255,.06);
+            --rc-accent: #93b8ff;
+            --rc-good: #6ee7b7;
+            --rc-warn: #f9cb73;
+            --rc-bad: #fda4af;
+        }
+        :root.light #__chatgpt_route_checker_panel__, :root[data-theme="light"] #__chatgpt_route_checker_panel__ {
+            --rc-bg: rgba(255,255,255,.94);
+            --rc-text: #202124;
+            --rc-muted: #666c76;
+            --rc-border: rgba(20,24,33,.12);
+            --rc-surface: rgba(20,24,33,.045);
+            --rc-accent: #2563eb;
+            --rc-good: #087d59;
+            --rc-warn: #93610b;
+            --rc-bad: #b42336;
         }
         #__chatgpt_route_checker_panel__.collapsed {
-            width: auto;
-            border-radius: 28px;
-            cursor: grab;
-        }
-        #__chatgpt_route_checker_panel__.dragging {
-            transition: none !important;
-            cursor: grabbing !important;
-        }
-        .cg-rc-body {
-            padding: 14px;
-        }
-        .cg-rc-verdict {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 12px;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 12px;
-        }
-        .cg-rc-collapse-mini {
-            background: transparent;
-            border: none;
-            color: inherit;
-            cursor: pointer;
-            font-size: 12px;
-            opacity: 0.7;
-            padding: 0;
-            line-height: 1;
-            transition: opacity 0.15s;
-        }
-        .cg-rc-collapse-mini:hover {
-            opacity: 1;
-        }
-        .cg-rc-card {
-            border-radius: 10px;
-            padding: 10px 12px;
-            margin-bottom: 10px;
-            background: rgba(255, 255, 255, 0.025);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
-        .cg-rc-label {
-            font-size: 10.5px;
-            color: #9ca3af;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 4px;
-        }
-        .cg-rc-main-model {
-            font-size: 15px;
-            font-weight: 700;
-            color: #fff;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            word-break: break-all;
-        }
-        .cg-rc-list {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-        .cg-rc-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 4px 8px;
-            background: rgba(255, 255, 255, 0.015);
-            border-radius: 6px;
-        }
-        .cg-rc-row-key {
-            color: #9ca3af;
-            font-family: ui-monospace, Menlo, Consolas, monospace;
-            font-size: 11px;
-        }
-        .cg-rc-row-val {
-            font-family: ui-monospace, Menlo, Consolas, monospace;
-            font-size: 11.5px;
-            color: #f3f4f6;
-            max-width: 170px;
+            width: max-content;
+            border-radius: 999px;
             overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            text-align: right;
         }
-        .cg-rc-status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 14px;
-            font-size: 12px;
-            font-weight: 600;
+        #__chatgpt_route_checker_panel__.dragging { cursor: grabbing; }
+        #__chatgpt_route_checker_panel__ * { box-sizing: border-box; }
+        #__chatgpt_route_checker_panel__ .cg-rc-body { padding: 14px; }
+        #__chatgpt_route_checker_panel__ .cg-rc-header,
+        #__chatgpt_route_checker_panel__ .cg-rc-row,
+        #__chatgpt_route_checker_panel__ .cg-rc-footer {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
         }
+        #__chatgpt_route_checker_panel__ .cg-rc-header { margin-bottom: 12px; }
+        #__chatgpt_route_checker_panel__ .cg-rc-heading { font-size: 14px; font-weight: 700; }
+        #__chatgpt_route_checker_panel__ .cg-rc-verdict {
+            display: flex; align-items: center; gap: 8px;
+            color: var(--rc-status); font-weight: 600;
+            background: var(--rc-surface); border-radius: 10px; padding: 9px 10px;
+            margin-bottom: 10px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-dot {
+            display: inline-block; width: 7px; height: 7px; flex: 0 0 7px;
+            background: var(--rc-status); border-radius: 50%;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-collapse-mini {
+            display: grid; place-items: center; width: 28px; height: 28px;
+            border: 0; border-radius: 8px; background: var(--rc-surface);
+            color: var(--rc-muted); cursor: pointer; font: inherit; padding: 0;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-collapse-mini:hover,
+        #__chatgpt_route_checker_panel__ .cg-rc-status-pill:hover { background: var(--rc-surface); }
+        #__chatgpt_route_checker_panel__ :focus-visible { outline: 2px solid var(--rc-accent); outline-offset: -3px; }
+        #__chatgpt_route_checker_panel__ .cg-rc-card {
+            border: 1px solid var(--rc-border); border-radius: 12px; padding: 11px;
+            margin-bottom: 8px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-label,
+        #__chatgpt_route_checker_panel__ .cg-rc-row-key,
+        #__chatgpt_route_checker_panel__ .cg-rc-footer { font-size: 11px; color: var(--rc-muted); }
+        #__chatgpt_route_checker_panel__ .cg-rc-field { font: 10px/1.5 ui-monospace, monospace; color: var(--rc-muted); overflow-wrap: anywhere; }
+        #__chatgpt_route_checker_panel__ .cg-rc-main-model {
+            color: var(--rc-text); font: 600 15px/1.5 ui-monospace, Menlo, Consolas, monospace;
+            overflow-wrap: anywhere; margin-top: 4px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-list { padding: 0 2px; }
+        #__chatgpt_route_checker_panel__ .cg-rc-row { padding: 8px 0; border-bottom: 1px solid var(--rc-border); }
+        #__chatgpt_route_checker_panel__ .cg-rc-row-val {
+            min-width: 0; overflow-wrap: anywhere; text-align: right;
+            font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-footer { margin-top: 10px; font-size: 10px; }
+        #__chatgpt_route_checker_panel__ .cg-rc-status-pill {
+            display: flex; align-items: center; gap: 7px; padding: 8px 11px;
+            min-height: 36px; max-width: min(260px, calc(100vw - 18px));
+            border-radius: inherit; font-size: 12px; font-weight: 600; cursor: grab;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-pill-text {
+            color: var(--rc-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-chevron { flex-shrink: 0; color: var(--rc-muted); font-size: 13px; }
+        #__chatgpt_route_checker_panel__ .cg-rc-muted { color: var(--rc-muted); font-weight: 400; }
+        #__chatgpt_route_checker_panel__ .cg-rc-value { color: var(--rc-accent); }
     `;
     document.head.appendChild(styleEl);
 
@@ -220,6 +238,7 @@
     panel.addEventListener("pointerdown", event => {
         if (event.pointerType === "mouse" && event.button !== 0) return;
         if (event.target.closest("button")) return;
+        dragState.suppressClick = false;
 
         const rect = panel.getBoundingClientRect();
         dragState.active = true;
@@ -253,7 +272,7 @@
             const rect = panel.getBoundingClientRect();
             setPanelPosition(rect.left, rect.top, true);
             dragState.suppressClick = true;
-            setTimeout(() => { dragState.suppressClick = false; }, 0);
+            setTimeout(() => { dragState.suppressClick = false; }, 350);
         }
 
         dragState.active = false;
@@ -273,7 +292,7 @@
     }
 
     function pending(val) {
-        return val ? `<span style="color:#60a5fa">${esc(val)}</span>` : '<span style="color:#6b7280">-</span>';
+        return val ? `<span class="cg-rc-value">${esc(val)}</span>` : '<span class="cg-rc-muted">—</span>';
     }
 
     function modelFamily(slug) {
@@ -282,93 +301,104 @@
     }
 
     function verdictInfo() {
-        if (!state.active) {
-            return { text: "等待发送新消息…", icon: "⏳", color: "#9ca3af", bg: "rgba(156,163,175,0.08)", border: "rgba(156,163,175,0.2)" };
-        }
-        if (!state.requestModel) {
-            return { text: "读取请求中…", icon: "🔎", color: "#38bdf8", bg: "rgba(56,189,248,0.08)", border: "rgba(56,189,248,0.2)" };
-        }
-        if (!state.serverModel) {
-            return { text: "等待服务端响应…", icon: "🧠", color: "#fbbf24", bg: "rgba(251,191,36,0.08)", border: "rgba(251,191,36,0.2)" };
-        }
-        if (state.requestModel === state.serverModel) {
-            return { text: "模型一致 (未降智)", icon: "✅", color: "#34d399", bg: "rgba(52,211,153,0.08)", border: "rgba(52,211,153,0.2)" };
-        }
-
+        if (!state.active) return { text: "等待发送新消息", short: "待检测", color: "var(--rc-muted)" };
+        if (!state.requestModel) return { text: "读取请求中", short: "读取请求", color: "var(--rc-accent)" };
+        if (!state.serverModel) return { text: "等待服务端响应", short: "等待响应", color: "var(--rc-warn)" };
+        if (state.requestModel === state.serverModel) return { text: "模型标识一致", short: "一致", color: "var(--rc-good)" };
         const reqFam = modelFamily(state.requestModel);
         const srvFam = modelFamily(state.serverModel);
-        if (reqFam && srvFam && reqFam === srvFam) {
-            return { text: "同系列但具体模型不同", icon: "⚠️", color: "#fbbf24", bg: "rgba(251,191,36,0.08)", border: "rgba(251,191,36,0.25)" };
-        }
-
-        return { text: "模型不一致 (疑似降智)", icon: "🚨", color: "#f87171", bg: "rgba(248,113,113,0.12)", border: "rgba(248,113,113,0.3)" };
+        if (reqFam && srvFam && reqFam === srvFam) return { text: "同系列，模型标识不同", short: "同系列", color: "var(--rc-warn)" };
+        return { text: "模型标识不一致", short: "不一致", color: "var(--rc-bad)" };
     }
+
+    function toggleCollapsed() {
+        const old = panel.getBoundingClientRect();
+        const positioned = Boolean(panel.style.left || panel.style.top);
+        state.isCollapsed = !state.isCollapsed;
+        render();
+        if (positioned) {
+            const alignRight = old.left + old.width / 2 > window.innerWidth / 2;
+            const alignBottom = old.top + old.height / 2 > window.innerHeight / 2;
+            setPanelPosition(alignRight ? old.right - panel.offsetWidth : old.left,
+                alignBottom ? old.bottom - panel.offsetHeight : old.top);
+        }
+    }
+
+    panel.addEventListener("click", event => {
+        const target = event.target.closest("[data-rc-toggle]");
+        if (!target || !panel.contains(target)) return;
+        if (dragState.suppressClick) {
+            dragState.suppressClick = false;
+            return;
+        }
+        toggleCollapsed();
+        if (event.detail === 0) panel.querySelector("[data-rc-toggle]")?.focus();
+    });
+
+    panel.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !state.isCollapsed) {
+            event.preventDefault();
+            toggleCollapsed();
+            panel.querySelector("[data-rc-toggle]")?.focus();
+        } else if (state.isCollapsed && event.target.closest("[data-rc-toggle]") &&
+            (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            toggleCollapsed();
+            panel.querySelector("[data-rc-toggle]")?.focus();
+        }
+    });
 
     function render() {
         const v = verdictInfo();
-
-        if (state.isCollapsed) {
-            panel.classList.add("collapsed");
-            panel.innerHTML = `
-                <div class="cg-rc-status-pill" title="点击展开">
-                    <span>${v.icon}</span>
-                    <span style="color:${v.color}; font-family: ui-monospace, monospace;">${esc(state.serverModel || state.requestModel || v.text)}</span>
-                </div>
-            `;
-            panel.onclick = () => {
-                if (dragState.suppressClick) {
-                    dragState.suppressClick = false;
-                    return;
-                }
-                state.isCollapsed = false;
-                render();
-            };
-            requestAnimationFrame(keepPanelInViewport);
-            return;
-        }
-
-        panel.classList.remove("collapsed");
-        panel.onclick = null;
-        panel.innerHTML = `
+        panel.classList.toggle("collapsed", state.isCollapsed);
+        panel.style.setProperty("--rc-status", v.color);
+        const model = state.serverModel || state.requestModel;
+        const pillLabel = model ? `${v.short} · ${model}` : v.short;
+        const html = state.isCollapsed ? `
+            <div class="cg-rc-status-pill" role="button" tabindex="0" aria-expanded="false"
+                aria-label="${esc(v.text + (model ? "，" + model : "") + "，点击展开")}" title="${esc(pillLabel)} · 点击展开 / 拖动移动" data-rc-toggle>
+                <span class="cg-rc-dot" aria-hidden="true"></span>
+                <span class="cg-rc-pill-text">${esc(pillLabel)}</span>
+                <span class="cg-rc-chevron" aria-hidden="true">⌃</span>
+            </div>
+        ` : `
             <div class="cg-rc-body">
-                <div class="cg-rc-verdict" style="color: ${v.color}; background: ${v.bg}; border: 1px solid ${v.border};">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span>${v.icon}</span>
-                        <span>${v.text}</span>
-                    </div>
-                    <button class="cg-rc-collapse-mini" id="__cg_rc_collapse_btn__" title="收起">✕</button>
+                <div class="cg-rc-header">
+                    <span class="cg-rc-heading">模型检测</span>
+                    <button type="button" class="cg-rc-collapse-mini" data-rc-toggle aria-expanded="true" aria-label="收起检测面板" title="收起 (Esc)">−</button>
                 </div>
-
+                <div class="cg-rc-verdict" role="status">
+                    <span class="cg-rc-dot" aria-hidden="true"></span>
+                    <span>${esc(v.text)}</span>
+                </div>
                 <div class="cg-rc-card">
-                    <div class="cg-rc-label">server_ste_metadata.model_slug</div>
+                    <div class="cg-rc-label">服务端模型</div>
                     <div class="cg-rc-main-model">
-                        ${state.serverModel ? `<span style="color:#4ade80">${esc(state.serverModel)}</span>` : '<span style="color:#6b7280; font-size:13px; font-weight:normal;">等待捕获…</span>'}
+                        ${state.serverModel ? esc(state.serverModel) : '<span class="cg-rc-muted">等待捕获…</span>'}
                     </div>
+                    <div class="cg-rc-field">server_ste_metadata.model_slug</div>
                 </div>
-
                 <div class="cg-rc-list">
                     <div class="cg-rc-row">
-                        <span class="cg-rc-row-key">request.model</span>
+                        <span class="cg-rc-row-key" title="request.model">请求模型</span>
                         <span class="cg-rc-row-val">${pending(state.requestModel)}</span>
                     </div>
                     <div class="cg-rc-row">
-                        <span class="cg-rc-row-key">request.thinking_effort</span>
+                        <span class="cg-rc-row-key" title="request.thinking_effort">思考强度</span>
                         <span class="cg-rc-row-val">${pending(state.thinkingEffort)}</span>
                     </div>
                 </div>
+                <div class="cg-rc-footer"><span>仅比较模型标识</span><span>v${VERSION}</span></div>
             </div>
         `;
-
-        const btn = panel.querySelector("#__cg_rc_collapse_btn__");
-        if (btn) {
-            btn.onclick = (e) => {
-                e.stopPropagation();
-                state.isCollapsed = true;
-                render();
-            };
+        // Avoid rebuilding identical DOM on repeated telemetry.
+        if (panel.__rcRenderedHTML !== html) {
+            const focused = panel.contains(document.activeElement);
+            panel.innerHTML = html;
+            panel.__rcRenderedHTML = html;
+            if (focused) panel.querySelector("[data-rc-toggle]")?.focus({ preventScroll: true });
         }
-
-        requestAnimationFrame(keepPanelInViewport);
+        if (!dragState.active) requestAnimationFrame(keepPanelInViewport);
     }
 
     function extractTurnKey(req) {
@@ -386,6 +416,8 @@
         state.active = true;
         state.turnKey = key || `turn-${Date.now()}`;
         state.serverModel = null;
+        state.requestModel = null;
+        state.thinkingEffort = null;
     }
 
     function beginOrUpdateTurn(req) {
@@ -400,7 +432,7 @@
 
     function applyServerMetadata(meta) {
         if (!meta || typeof meta !== "object") return;
-        if (typeof meta.model_slug === "string") {
+        if (typeof meta.model_slug === "string" && meta.model_slug !== state.serverModel) {
             state.serverModel = meta.model_slug;
             render();
         }
