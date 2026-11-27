@@ -326,7 +326,8 @@
 
     panel.addEventListener("click", event => {
         const target = event.target.closest("[data-rc-toggle]");
-        if (!target || !panel.contains(target)) return;
+        // Pointer capture retargets a pill tap to the panel itself.
+        if (!(target && panel.contains(target)) && !(state.isCollapsed && event.target === panel)) return;
         if (dragState.suppressClick) {
             dragState.suppressClick = false;
             return;
