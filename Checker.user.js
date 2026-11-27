@@ -71,7 +71,7 @@
             background: linear-gradient(145deg, rgba(112,105,255,.72), rgba(53,190,205,.42) 48%, rgba(255,255,255,.5));
             border: 1px solid transparent;
             border-radius: 23px;
-            background-clip: padding-box, border-box;
+            background-clip: border-box;
             box-shadow: 0 18px 48px rgba(38,48,86,.18), 0 3px 10px rgba(38,48,86,.08);
             backdrop-filter: blur(22px) saturate(155%);
             -webkit-backdrop-filter: blur(22px) saturate(155%);
