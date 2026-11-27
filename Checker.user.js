@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name        ChatGPT 降智检测
 // @namespace   https://github.com/EpochTX/OpenAIsm
-// @version     1.5
-// @description ChatGPT 降智一键检测脚本
+// @version     1.6
+// @description ChatGPT 模型路由监测：请求与服务端模型标识对照，默认轻量悬浮胶囊
 // @author      epochtx
 // @match       https://chatgpt.com/*
 // @match       https://chat.openai.com/*
@@ -14,7 +14,7 @@
 (() => {
     "use strict";
 
-    const VERSION = "1.5";
+    const VERSION = "1.6";
 
     if (window.__CHATGPT_ROUTE_CHECKER_V6__) {
         return;
@@ -47,134 +47,437 @@
     styleEl.id = "__chatgpt_route_checker_style__";
     styleEl.textContent = `
         #__chatgpt_route_checker_panel__ {
-            --rc-bg: rgba(255,255,255,.94);
-            --rc-text: #202124;
-            --rc-muted: #666c76;
-            --rc-border: rgba(20,24,33,.12);
-            --rc-surface: rgba(20,24,33,.045);
-            --rc-accent: #2563eb;
-            --rc-good: #087d59;
-            --rc-warn: #93610b;
-            --rc-bad: #b42336;
+            --rc-bg: rgba(255,255,255,.96);
+            --rc-card: rgba(248,250,255,.92);
+            --rc-text: #202638;
+            --rc-muted: #7b8497;
+            --rc-border: rgba(93,108,143,.15);
+            --rc-surface: rgba(104,119,158,.075);
+            --rc-accent: #6558e8;
+            --rc-good: #138568;
+            --rc-warn: #b77a19;
+            --rc-bad: #d34d65;
             position: fixed;
             right: 16px;
             bottom: 20px;
             z-index: 2147483647;
             box-sizing: border-box;
-            width: min(312px, calc(100vw - 16px));
+            width: min(346px, calc(100vw - 16px));
             max-width: calc(100vw - 16px);
             max-height: calc(100vh - 16px);
+            padding: 1px;
             overflow: auto;
-            background: var(--rc-bg);
             color: var(--rc-text);
-            border: 1px solid var(--rc-border);
-            border-radius: 18px;
-            backdrop-filter: blur(18px) saturate(140%);
-            -webkit-backdrop-filter: blur(18px) saturate(140%);
-            box-shadow: 0 8px 30px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+            background: linear-gradient(145deg, rgba(112,105,255,.72), rgba(53,190,205,.42) 48%, rgba(255,255,255,.5));
+            border: 1px solid transparent;
+            border-radius: 23px;
+            background-clip: padding-box, border-box;
+            box-shadow: 0 18px 48px rgba(38,48,86,.18), 0 3px 10px rgba(38,48,86,.08);
+            backdrop-filter: blur(22px) saturate(155%);
+            -webkit-backdrop-filter: blur(22px) saturate(155%);
             font: 13px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             touch-action: none;
             user-select: none;
             cursor: grab;
+            transition: border-radius .22s ease, box-shadow .22s ease;
         }
         @media (prefers-color-scheme: dark) {
             #__chatgpt_route_checker_panel__ {
-                --rc-bg: rgba(29,30,34,.94);
-                --rc-text: #f1f3f5;
-                --rc-muted: #a6adb8;
-                --rc-border: rgba(255,255,255,.12);
-                --rc-surface: rgba(255,255,255,.06);
-                --rc-accent: #93b8ff;
-                --rc-good: #6ee7b7;
-                --rc-warn: #f9cb73;
-                --rc-bad: #fda4af;
+                --rc-bg: rgba(24,26,34,.97);
+                --rc-card: rgba(34,37,48,.88);
+                --rc-text: #f1f3fb;
+                --rc-muted: #9da6ba;
+                --rc-border: rgba(197,207,238,.13);
+                --rc-surface: rgba(220,228,255,.075);
+                --rc-accent: #a69cff;
+                --rc-good: #6cdbb8;
+                --rc-warn: #f2c477;
+                --rc-bad: #ff9aaa;
+                box-shadow: 0 20px 55px rgba(0,0,0,.42), 0 3px 12px rgba(0,0,0,.22);
             }
         }
-        :root.dark #__chatgpt_route_checker_panel__, :root[data-theme="dark"] #__chatgpt_route_checker_panel__ {
-            --rc-bg: rgba(29,30,34,.94);
-            --rc-text: #f1f3f5;
-            --rc-muted: #a6adb8;
-            --rc-border: rgba(255,255,255,.12);
-            --rc-surface: rgba(255,255,255,.06);
-            --rc-accent: #93b8ff;
-            --rc-good: #6ee7b7;
-            --rc-warn: #f9cb73;
-            --rc-bad: #fda4af;
+        :root.dark #__chatgpt_route_checker_panel__,
+        html.dark #__chatgpt_route_checker_panel__,
+        body.dark #__chatgpt_route_checker_panel__,
+        :root[data-theme="dark"] #__chatgpt_route_checker_panel__,
+        :root[data-color-scheme="dark"] #__chatgpt_route_checker_panel__ {
+            --rc-bg: rgba(24,26,34,.97);
+            --rc-card: rgba(34,37,48,.88);
+            --rc-text: #f1f3fb;
+            --rc-muted: #9da6ba;
+            --rc-border: rgba(197,207,238,.13);
+            --rc-surface: rgba(220,228,255,.075);
+            --rc-accent: #a69cff;
+            --rc-good: #6cdbb8;
+            --rc-warn: #f2c477;
+            --rc-bad: #ff9aaa;
         }
-        :root.light #__chatgpt_route_checker_panel__, :root[data-theme="light"] #__chatgpt_route_checker_panel__ {
-            --rc-bg: rgba(255,255,255,.94);
-            --rc-text: #202124;
-            --rc-muted: #666c76;
-            --rc-border: rgba(20,24,33,.12);
-            --rc-surface: rgba(20,24,33,.045);
-            --rc-accent: #2563eb;
-            --rc-good: #087d59;
-            --rc-warn: #93610b;
-            --rc-bad: #b42336;
+        :root.light #__chatgpt_route_checker_panel__,
+        html.light #__chatgpt_route_checker_panel__,
+        :root[data-theme="light"] #__chatgpt_route_checker_panel__,
+        :root[data-color-scheme="light"] #__chatgpt_route_checker_panel__ {
+            --rc-bg: rgba(255,255,255,.96);
+            --rc-card: rgba(248,250,255,.92);
+            --rc-text: #202638;
+            --rc-muted: #7b8497;
+            --rc-border: rgba(93,108,143,.15);
+            --rc-surface: rgba(104,119,158,.075);
+            --rc-accent: #6558e8;
+            --rc-good: #138568;
+            --rc-warn: #b77a19;
+            --rc-bad: #d34d65;
         }
         #__chatgpt_route_checker_panel__.collapsed {
             width: max-content;
             border-radius: 999px;
             overflow: hidden;
         }
-        #__chatgpt_route_checker_panel__.dragging { cursor: grabbing; }
+        #__chatgpt_route_checker_panel__.dragging {
+            cursor: grabbing;
+            transition: none !important;
+            box-shadow: 0 24px 58px rgba(38,48,86,.24);
+        }
         #__chatgpt_route_checker_panel__ * { box-sizing: border-box; }
-        #__chatgpt_route_checker_panel__ .cg-rc-body { padding: 14px; }
+        #__chatgpt_route_checker_panel__ .cg-rc-shell {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            color: var(--rc-text);
+            background: var(--rc-bg);
+            border-radius: inherit;
+            isolation: isolate;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-shell-expanded::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            top: -76px;
+            right: -55px;
+            width: 190px;
+            height: 150px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse, rgba(112,105,255,.13), transparent 70%);
+            pointer-events: none;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-body { padding: 16px; }
         #__chatgpt_route_checker_panel__ .cg-rc-header,
-        #__chatgpt_route_checker_panel__ .cg-rc-row,
+        #__chatgpt_route_checker_panel__ .cg-rc-brand,
+        #__chatgpt_route_checker_panel__ .cg-rc-header-actions,
+        #__chatgpt_route_checker_panel__ .cg-rc-status,
+        #__chatgpt_route_checker_panel__ .cg-rc-status-copy,
+        #__chatgpt_route_checker_panel__ .cg-rc-section-heading,
+        #__chatgpt_route_checker_panel__ .cg-rc-server-top,
+        #__chatgpt_route_checker_panel__ .cg-rc-info-top,
         #__chatgpt_route_checker_panel__ .cg-rc-footer {
-            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            display: flex;
+            align-items: center;
         }
-        #__chatgpt_route_checker_panel__ .cg-rc-header { margin-bottom: 12px; }
-        #__chatgpt_route_checker_panel__ .cg-rc-heading { font-size: 14px; font-weight: 700; }
-        #__chatgpt_route_checker_panel__ .cg-rc-verdict {
-            display: flex; align-items: center; gap: 8px;
-            color: var(--rc-status); font-weight: 600;
-            background: var(--rc-surface); border-radius: 10px; padding: 9px 10px;
-            margin-bottom: 10px;
+        #__chatgpt_route_checker_panel__ .cg-rc-header,
+        #__chatgpt_route_checker_panel__ .cg-rc-section-heading,
+        #__chatgpt_route_checker_panel__ .cg-rc-info-top,
+        #__chatgpt_route_checker_panel__ .cg-rc-footer {
+            justify-content: space-between;
         }
-        #__chatgpt_route_checker_panel__ .cg-rc-dot {
-            display: inline-block; width: 7px; height: 7px; flex: 0 0 7px;
-            background: var(--rc-status); border-radius: 50%;
+        #__chatgpt_route_checker_panel__ .cg-rc-header { gap: 12px; margin-bottom: 15px; }
+        #__chatgpt_route_checker_panel__ .cg-rc-brand { gap: 10px; min-width: 0; }
+        #__chatgpt_route_checker_panel__ .cg-rc-mark {
+            display: grid;
+            place-items: center;
+            flex: 0 0 auto;
+            width: 36px;
+            height: 36px;
+            color: #fff;
+            border-radius: 12px;
+            background: linear-gradient(145deg, #7568f6, #4d8fe9 58%, #39b9c3);
+            box-shadow: 0 5px 13px rgba(94,104,224,.28), inset 0 1px 0 rgba(255,255,255,.3);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: -.5px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-brand-copy { min-width: 0; }
+        #__chatgpt_route_checker_panel__ .cg-rc-heading {
+            color: var(--rc-text);
+            font-size: 14px;
+            font-weight: 750;
+            letter-spacing: -.25px;
+            line-height: 1.35;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-kicker {
+            margin-top: 3px;
+            color: var(--rc-muted);
+            font-size: 9px;
+            font-weight: 650;
+            letter-spacing: 1px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-header-actions { gap: 7px; }
+        #__chatgpt_route_checker_panel__ .cg-rc-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 8px;
+            color: var(--rc-muted);
+            background: var(--rc-surface);
+            border: 1px solid var(--rc-border);
+            border-radius: 999px;
+            font-size: 9px;
+            font-weight: 750;
+            letter-spacing: .55px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-live-dot,
+        #__chatgpt_route_checker_panel__ .cg-rc-mini-dot {
+            width: 7px;
+            height: 7px;
+            flex: 0 0 7px;
+            border-radius: 50%;
+            background: var(--rc-status);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--rc-status) 15%, transparent);
         }
         #__chatgpt_route_checker_panel__ .cg-rc-collapse-mini {
-            display: grid; place-items: center; width: 28px; height: 28px;
-            border: 0; border-radius: 8px; background: var(--rc-surface);
-            color: var(--rc-muted); cursor: pointer; font: inherit; padding: 0;
+            display: grid;
+            place-items: center;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            color: var(--rc-muted);
+            background: var(--rc-surface);
+            border: 1px solid var(--rc-border);
+            border-radius: 9px;
+            cursor: pointer;
+            font: 18px/1 system-ui, sans-serif;
+            transition: color .15s ease, background .15s ease, transform .15s ease;
         }
-        #__chatgpt_route_checker_panel__ .cg-rc-collapse-mini:hover,
-        #__chatgpt_route_checker_panel__ .cg-rc-status-pill:hover { background: var(--rc-surface); }
-        #__chatgpt_route_checker_panel__ :focus-visible { outline: 2px solid var(--rc-accent); outline-offset: -3px; }
-        #__chatgpt_route_checker_panel__ .cg-rc-card {
-            border: 1px solid var(--rc-border); border-radius: 12px; padding: 11px;
-            margin-bottom: 8px;
+        #__chatgpt_route_checker_panel__ .cg-rc-collapse-mini:hover {
+            color: var(--rc-text);
+            background: color-mix(in srgb, var(--rc-accent) 12%, var(--rc-surface));
+            transform: translateY(-1px);
         }
-        #__chatgpt_route_checker_panel__ .cg-rc-label,
-        #__chatgpt_route_checker_panel__ .cg-rc-row-key,
-        #__chatgpt_route_checker_panel__ .cg-rc-footer { font-size: 11px; color: var(--rc-muted); }
-        #__chatgpt_route_checker_panel__ .cg-rc-field { font: 10px/1.5 ui-monospace, monospace; color: var(--rc-muted); overflow-wrap: anywhere; }
+        #__chatgpt_route_checker_panel__ .cg-rc-status {
+            gap: 10px;
+            padding: 11px 12px;
+            color: var(--rc-status);
+            background: color-mix(in srgb, var(--rc-status) 8%, var(--rc-bg));
+            border: 1px solid color-mix(in srgb, var(--rc-status) 23%, transparent);
+            border-radius: 14px;
+            margin-bottom: 15px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-status-icon {
+            display: grid;
+            place-items: center;
+            flex: 0 0 auto;
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            background: color-mix(in srgb, var(--rc-status) 14%, transparent);
+            font-size: 16px;
+            font-weight: 750;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-status-copy {
+            flex: 1;
+            min-width: 0;
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 2px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-status-title {
+            font-size: 12px;
+            font-weight: 750;
+            line-height: 1.4;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-status-subtitle {
+            color: var(--rc-muted);
+            font-size: 10px;
+            line-height: 1.35;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-status-tag {
+            flex: 0 0 auto;
+            padding: 4px 7px;
+            color: var(--rc-status);
+            background: color-mix(in srgb, var(--rc-status) 12%, transparent);
+            border-radius: 7px;
+            font: 750 9px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+            letter-spacing: .3px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-section-heading {
+            gap: 8px;
+            margin: 0 2px 8px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-section-title {
+            color: var(--rc-text);
+            font-size: 11px;
+            font-weight: 750;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-section-meta {
+            color: var(--rc-muted);
+            font-size: 9px;
+            font-weight: 650;
+            letter-spacing: .8px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-server-card {
+            padding: 12px;
+            background: var(--rc-card);
+            border: 1px solid var(--rc-border);
+            border-radius: 14px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.28);
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-server-top { gap: 10px; min-width: 0; }
+        #__chatgpt_route_checker_panel__ .cg-rc-server-icon {
+            display: grid;
+            place-items: center;
+            flex: 0 0 auto;
+            width: 31px;
+            height: 31px;
+            color: var(--rc-accent);
+            background: color-mix(in srgb, var(--rc-accent) 12%, transparent);
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-server-copy { min-width: 0; flex: 1; }
+        #__chatgpt_route_checker_panel__ .cg-rc-server-label {
+            color: var(--rc-muted);
+            font-size: 10px;
+            margin-bottom: 3px;
+        }
         #__chatgpt_route_checker_panel__ .cg-rc-main-model {
-            color: var(--rc-text); font: 600 15px/1.5 ui-monospace, Menlo, Consolas, monospace;
-            overflow-wrap: anywhere; margin-top: 4px;
+            color: var(--rc-text);
+            font: 650 14px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            overflow-wrap: anywhere;
         }
-        #__chatgpt_route_checker_panel__ .cg-rc-list { padding: 0 2px; }
-        #__chatgpt_route_checker_panel__ .cg-rc-row { padding: 8px 0; border-bottom: 1px solid var(--rc-border); }
-        #__chatgpt_route_checker_panel__ .cg-rc-row-val {
-            min-width: 0; overflow-wrap: anywhere; text-align: right;
-            font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace;
+        #__chatgpt_route_checker_panel__ .cg-rc-model-empty {
+            color: var(--rc-muted);
+            font: 450 12px/1.5 system-ui, sans-serif;
         }
-        #__chatgpt_route_checker_panel__ .cg-rc-footer { margin-top: 10px; font-size: 10px; }
-        #__chatgpt_route_checker_panel__ .cg-rc-status-pill {
-            display: flex; align-items: center; gap: 7px; padding: 8px 11px;
-            min-height: 36px; max-width: min(260px, calc(100vw - 18px));
-            border-radius: inherit; font-size: 12px; font-weight: 600; cursor: grab;
+        #__chatgpt_route_checker_panel__ .cg-rc-field {
+            margin-top: 8px;
+            padding-top: 8px;
+            color: var(--rc-muted);
+            border-top: 1px solid var(--rc-border);
+            font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+            overflow-wrap: anywhere;
         }
-        #__chatgpt_route_checker_panel__ .cg-rc-pill-text {
-            color: var(--rc-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        #__chatgpt_route_checker_panel__ .cg-rc-request-section { margin-top: 14px; }
+        #__chatgpt_route_checker_panel__ .cg-rc-info-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 8px;
         }
-        #__chatgpt_route_checker_panel__ .cg-rc-chevron { flex-shrink: 0; color: var(--rc-muted); font-size: 13px; }
-        #__chatgpt_route_checker_panel__ .cg-rc-muted { color: var(--rc-muted); font-weight: 400; }
-        #__chatgpt_route_checker_panel__ .cg-rc-value { color: var(--rc-accent); }
+        #__chatgpt_route_checker_panel__ .cg-rc-info-card {
+            min-width: 0;
+            padding: 10px;
+            background: var(--rc-surface);
+            border: 1px solid var(--rc-border);
+            border-radius: 12px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-info-top { gap: 5px; }
+        #__chatgpt_route_checker_panel__ .cg-rc-info-label {
+            color: var(--rc-muted);
+            font-size: 10px;
+            font-weight: 600;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-info-meta {
+            color: var(--rc-muted);
+            font: 8px ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-info-value {
+            margin-top: 7px;
+            color: var(--rc-accent);
+            font: 650 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+            overflow-wrap: anywhere;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-muted {
+            color: var(--rc-muted);
+            font: 450 11px/1.45 system-ui, sans-serif;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-footer {
+            gap: 8px;
+            margin-top: 13px;
+            padding-top: 10px;
+            color: var(--rc-muted);
+            border-top: 1px solid var(--rc-border);
+            font-size: 9px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-footer-note {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-footer-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--rc-accent);
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-shell-mini {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            width: auto;
+            max-width: min(320px, calc(100vw - 18px));
+            min-height: 47px;
+            padding: 7px 12px 7px 7px;
+            cursor: pointer;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-mark-mini {
+            width: 31px;
+            height: 31px;
+            border-radius: 11px;
+            font-size: 10px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-pill-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            min-width: 0;
+            line-height: 1.35;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-pill-title {
+            color: var(--rc-text);
+            font-size: 11px;
+            font-weight: 750;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-pill-model {
+            max-width: 230px;
+            overflow: hidden;
+            color: var(--rc-muted);
+            font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-mini-dot {
+            margin-left: 2px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-chevron {
+            margin-left: 1px;
+            color: var(--rc-muted);
+            font-size: 13px;
+            transition: transform .18s ease;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-shell-mini:hover .cg-rc-chevron {
+            transform: translateY(-2px);
+        }
+        #__chatgpt_route_checker_panel__ :focus-visible {
+            outline: 2px solid var(--rc-accent);
+            outline-offset: -3px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-shell-expanded {
+            animation: cg-rc-enter .2s cubic-bezier(.2,.75,.25,1) both;
+        }
+        @keyframes cg-rc-enter {
+            from { opacity: .65; transform: translateY(5px) scale(.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @media (max-width: 380px) {
+            #__chatgpt_route_checker_panel__ .cg-rc-body { padding: 13px; }
+            #__chatgpt_route_checker_panel__ .cg-rc-info-card { padding: 8px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #__chatgpt_route_checker_panel__ *,
+            #__chatgpt_route_checker_panel__ *::before,
+            #__chatgpt_route_checker_panel__ *::after {
+                animation-duration: .01ms !important;
+                transition-duration: .01ms !important;
+            }
+        }
     `;
     document.head.appendChild(styleEl);
 
@@ -292,23 +595,25 @@
     }
 
     function pending(val) {
-        return val ? `<span class="cg-rc-value">${esc(val)}</span>` : '<span class="cg-rc-muted">—</span>';
+        return val ? `<span>${esc(val)}</span>` : '<span class="cg-rc-muted">等待捕获</span>';
     }
 
     function modelFamily(slug) {
-        const m = String(slug || "").match(/^gpt-(\d+)-(\d+)/i);
+        const m = String(slug || "").match(/^gpt-(\\d+)-(\\d+)/i);
         return m ? `gpt-${m[1]}-${m[2]}` : null;
     }
 
     function verdictInfo() {
-        if (!state.active) return { text: "等待发送新消息", short: "待检测", color: "var(--rc-muted)" };
-        if (!state.requestModel) return { text: "读取请求中", short: "读取请求", color: "var(--rc-accent)" };
-        if (!state.serverModel) return { text: "等待服务端响应", short: "等待响应", color: "var(--rc-warn)" };
-        if (state.requestModel === state.serverModel) return { text: "模型标识一致", short: "一致", color: "var(--rc-good)" };
+        if (!state.active) return { text: "等待发送新消息", short: "待检测", symbol: "·", tag: "READY", color: "var(--rc-muted)" };
+        if (!state.requestModel) return { text: "正在读取请求信息", short: "读取请求", symbol: "↻", tag: "REQUEST", color: "var(--rc-accent)" };
+        if (!state.serverModel) return { text: "等待服务端返回模型信息", short: "等待响应", symbol: "…", tag: "PENDING", color: "var(--rc-warn)" };
+        if (state.requestModel === state.serverModel) return { text: "请求与服务端模型标识一致", short: "模型一致", symbol: "✓", tag: "MATCH", color: "var(--rc-good)" };
         const reqFam = modelFamily(state.requestModel);
         const srvFam = modelFamily(state.serverModel);
-        if (reqFam && srvFam && reqFam === srvFam) return { text: "同系列，模型标识不同", short: "同系列", color: "var(--rc-warn)" };
-        return { text: "模型标识不一致", short: "不一致", color: "var(--rc-bad)" };
+        if (reqFam && srvFam && reqFam === srvFam) {
+            return { text: "同系列，但具体模型标识不同", short: "同系列", symbol: "!", tag: "CHECK", color: "var(--rc-warn)" };
+        }
+        return { text: "请求与服务端模型标识不一致", short: "标识不同", symbol: "≠", tag: "DIFF", color: "var(--rc-bad)" };
     }
 
     function toggleCollapsed() {
@@ -353,45 +658,100 @@
         const v = verdictInfo();
         panel.classList.toggle("collapsed", state.isCollapsed);
         panel.style.setProperty("--rc-status", v.color);
+
         const model = state.serverModel || state.requestModel;
-        const pillLabel = model ? `${v.short} · ${model}` : v.short;
+        const pillTitle = v.short;
+        const pillModel = model || v.text;
+        const subtitle = state.active
+            ? "本轮对话 · 正在监听服务端响应"
+            : "发送消息后自动检测";
+        const serverValue = state.serverModel
+            ? esc(state.serverModel)
+            : '<span class="cg-rc-model-empty">等待服务端返回…</span>';
+
         const html = state.isCollapsed ? `
-            <div class="cg-rc-status-pill" role="button" tabindex="0" aria-expanded="false"
-                aria-label="${esc(v.text + (model ? "，" + model : "") + "，点击展开")}" title="${esc(pillLabel)} · 点击展开 / 拖动移动" data-rc-toggle>
-                <span class="cg-rc-dot" aria-hidden="true"></span>
-                <span class="cg-rc-pill-text">${esc(pillLabel)}</span>
+            <div class="cg-rc-shell cg-rc-shell-mini" role="button" tabindex="0" aria-expanded="false"
+                aria-label="${esc(v.text + (model ? "，" + model : "") + "，点击展开")}"
+                title="${esc(pillTitle + " · " + pillModel + " · 点击展开 / 拖动移动")}" data-rc-toggle>
+                <span class="cg-rc-mark cg-rc-mark-mini" aria-hidden="true">MR</span>
+                <span class="cg-rc-pill-copy">
+                    <span class="cg-rc-pill-title">${esc(pillTitle)}</span>
+                    <span class="cg-rc-pill-model">${esc(pillModel)}</span>
+                </span>
+                <span class="cg-rc-mini-dot" aria-hidden="true"></span>
                 <span class="cg-rc-chevron" aria-hidden="true">⌃</span>
             </div>
         ` : `
-            <div class="cg-rc-body">
-                <div class="cg-rc-header">
-                    <span class="cg-rc-heading">模型检测</span>
-                    <button type="button" class="cg-rc-collapse-mini" data-rc-toggle aria-expanded="true" aria-label="收起检测面板" title="收起 (Esc)">−</button>
-                </div>
-                <div class="cg-rc-verdict" role="status">
-                    <span class="cg-rc-dot" aria-hidden="true"></span>
-                    <span>${esc(v.text)}</span>
-                </div>
-                <div class="cg-rc-card">
-                    <div class="cg-rc-label">服务端模型</div>
-                    <div class="cg-rc-main-model">
-                        ${state.serverModel ? esc(state.serverModel) : '<span class="cg-rc-muted">等待捕获…</span>'}
+            <div class="cg-rc-shell cg-rc-shell-expanded">
+                <div class="cg-rc-body">
+                    <div class="cg-rc-header">
+                        <div class="cg-rc-brand">
+                            <span class="cg-rc-mark" aria-hidden="true">MR</span>
+                            <div class="cg-rc-brand-copy">
+                                <div class="cg-rc-heading">模型路由监测</div>
+                                <div class="cg-rc-kicker">MODEL ROUTE · CHATGPT</div>
+                            </div>
+                        </div>
+                        <div class="cg-rc-header-actions">
+                            <span class="cg-rc-live"><span class="cg-rc-live-dot"></span>MONITOR</span>
+                            <button type="button" class="cg-rc-collapse-mini" data-rc-toggle
+                                aria-expanded="true" aria-label="收起检测面板" title="收起 (Esc)">−</button>
+                        </div>
                     </div>
-                    <div class="cg-rc-field">server_ste_metadata.model_slug</div>
-                </div>
-                <div class="cg-rc-list">
-                    <div class="cg-rc-row">
-                        <span class="cg-rc-row-key" title="request.model">请求模型</span>
-                        <span class="cg-rc-row-val">${pending(state.requestModel)}</span>
+
+                    <div class="cg-rc-status" role="status">
+                        <span class="cg-rc-status-icon" aria-hidden="true">${esc(v.symbol)}</span>
+                        <span class="cg-rc-status-copy">
+                            <span class="cg-rc-status-title">${esc(v.text)}</span>
+                            <span class="cg-rc-status-subtitle">${esc(subtitle)}</span>
+                        </span>
+                        <span class="cg-rc-status-tag">${esc(v.tag)}</span>
                     </div>
-                    <div class="cg-rc-row">
-                        <span class="cg-rc-row-key" title="request.thinking_effort">思考强度</span>
-                        <span class="cg-rc-row-val">${pending(state.thinkingEffort)}</span>
+
+                    <div class="cg-rc-section-heading">
+                        <span class="cg-rc-section-title">服务端实际返回</span>
+                        <span class="cg-rc-section-meta">SERVER RESPONSE</span>
+                    </div>
+                    <div class="cg-rc-server-card">
+                        <div class="cg-rc-server-top">
+                            <span class="cg-rc-server-icon" aria-hidden="true">S</span>
+                            <span class="cg-rc-server-copy">
+                                <span class="cg-rc-server-label">模型标识 · model_slug</span>
+                                <span class="cg-rc-main-model">${serverValue}</span>
+                            </span>
+                        </div>
+                        <div class="cg-rc-field">server_ste_metadata.model_slug</div>
+                    </div>
+
+                    <div class="cg-rc-section-heading cg-rc-request-section">
+                        <span class="cg-rc-section-title">请求参数</span>
+                        <span class="cg-rc-section-meta">REQUEST</span>
+                    </div>
+                    <div class="cg-rc-info-grid">
+                        <div class="cg-rc-info-card">
+                            <div class="cg-rc-info-top">
+                                <span class="cg-rc-info-label">请求模型</span>
+                                <span class="cg-rc-info-meta">MODEL</span>
+                            </div>
+                            <div class="cg-rc-info-value">${pending(state.requestModel)}</div>
+                        </div>
+                        <div class="cg-rc-info-card">
+                            <div class="cg-rc-info-top">
+                                <span class="cg-rc-info-label">思考强度</span>
+                                <span class="cg-rc-info-meta">EFFORT</span>
+                            </div>
+                            <div class="cg-rc-info-value">${pending(state.thinkingEffort)}</div>
+                        </div>
+                    </div>
+
+                    <div class="cg-rc-footer">
+                        <span class="cg-rc-footer-note"><span class="cg-rc-footer-dot"></span>仅对比模型标识，不代表能力评级</span>
+                        <span>v${VERSION}</span>
                     </div>
                 </div>
-                <div class="cg-rc-footer"><span>仅比较模型标识</span><span>v${VERSION}</span></div>
             </div>
         `;
+
         // Avoid rebuilding identical DOM on repeated telemetry.
         if (panel.__rcRenderedHTML !== html) {
             const focused = panel.contains(document.activeElement);
