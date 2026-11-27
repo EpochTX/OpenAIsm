@@ -7,7 +7,9 @@
 // @match        https://chatgpt.com/*
 // @match        https://chat.openai.com/*
 // @run-at       document-idle
-// @grant        none
+// @updateURL   https://raw.githubusercontent.com/EpochTX/OpenAIsm/main/ChatSwitcher.user.js
+// @downloadURL https://raw.githubusercontent.com/EpochTX/OpenAIsm/main/ChatSwitcher.user.js
+// @grant       none
 // @noframes
 // ==/UserScript==
 
