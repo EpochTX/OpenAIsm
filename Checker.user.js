@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        ChatGPT 降智检测
 // @namespace   https://github.com/EpochTX/OpenAIsm
-// @version     1.7
+// @version     1.8.0
 // @description 简洁轻量的 ChatGPT 模型路由检测面板
 // @author      epochtx
 // @match       https://chatgpt.com/*
@@ -14,7 +14,7 @@
 (() => {
     "use strict";
 
-    const VERSION = "1.7";
+    const VERSION = "1.8.0";
 
     if (window.__CHATGPT_ROUTE_CHECKER_V6__) {
         return;
@@ -175,6 +175,124 @@
         #__chatgpt_route_checker_panel__ .cg-rc-chevron { flex-shrink: 0; color: var(--rc-muted); font-size: 13px; }
         #__chatgpt_route_checker_panel__ .cg-rc-muted { color: var(--rc-muted); font-weight: 400; }
         #__chatgpt_route_checker_panel__ .cg-rc-value { color: var(--rc-accent); }
+
+        /* v1.8.0: restrained polish — no logo, no decorative gradients */
+        #__chatgpt_route_checker_panel__ {
+            width: min(306px, calc(100vw - 16px));
+            border-radius: 16px;
+            box-shadow: 0 10px 28px rgba(0,0,0,.12), 0 2px 7px rgba(0,0,0,.045);
+        }
+        #__chatgpt_route_checker_panel__.collapsed {
+            border-radius: 999px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-body {
+            padding: 13px 14px 12px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-header {
+            min-height: 30px;
+            margin-bottom: 11px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-heading {
+            font-size: 13px;
+            font-weight: 650;
+            letter-spacing: .1px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-verdict {
+            padding: 9px 10px;
+            margin-bottom: 10px;
+            border: 1px solid color-mix(in srgb, var(--rc-status) 18%, transparent);
+            background: color-mix(in srgb, var(--rc-status) 7%, var(--rc-bg));
+            border-radius: 11px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-dot {
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--rc-status) 13%, transparent);
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-card {
+            padding: 11px 12px;
+            margin-bottom: 7px;
+            background: var(--rc-surface);
+            border-color: var(--rc-border);
+            border-radius: 11px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-label {
+            font-size: 10px;
+            letter-spacing: .1px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-main-model {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: -.2px;
+            line-height: 1.55;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-field {
+            margin-top: 7px;
+            padding-top: 7px;
+            opacity: .85;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-list {
+            padding: 0 3px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-row {
+            min-height: 35px;
+            padding: 8px 0;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-row:last-child {
+            border-bottom: 0;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-row-key {
+            font-size: 11px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-row-val {
+            font-size: 11px;
+            font-weight: 550;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-collapse-mini {
+            width: 27px;
+            height: 27px;
+            border: 1px solid var(--rc-border);
+            transition: background .15s ease, color .15s ease;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-collapse-mini:hover {
+            color: var(--rc-text);
+            background: var(--rc-surface);
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-footer {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--rc-border);
+            font-size: 9px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-status-pill {
+            min-height: 38px;
+            max-width: min(280px, calc(100vw - 18px));
+            gap: 8px;
+            padding: 8px 12px;
+            background: var(--rc-bg);
+            border: 1px solid var(--rc-border);
+            box-shadow: 0 5px 18px rgba(0,0,0,.10), 0 1px 3px rgba(0,0,0,.04);
+            font-size: 11px;
+            transition: box-shadow .15s ease, border-color .15s ease;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-status-pill:hover {
+            background: var(--rc-bg);
+            border-color: color-mix(in srgb, var(--rc-accent) 30%, var(--rc-border));
+            box-shadow: 0 7px 22px rgba(0,0,0,.13);
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-pill-text {
+            font-weight: 600;
+            letter-spacing: .05px;
+        }
+        #__chatgpt_route_checker_panel__ .cg-rc-chevron {
+            font-size: 12px;
+            opacity: .8;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #__chatgpt_route_checker_panel__ *,
+            #__chatgpt_route_checker_panel__ *::before,
+            #__chatgpt_route_checker_panel__ *::after {
+                transition-duration: .01ms !important;
+            }
+        }
     `;
     document.head.appendChild(styleEl);
 
