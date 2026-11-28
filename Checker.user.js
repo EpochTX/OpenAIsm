@@ -363,11 +363,11 @@
     function modelFamily(slug) {
         const s = String(slug || "").trim().toLowerCase();
         if (!s) return null;
-        let m = s.match(/^gpt-(\d+)[.-](\d+)(?:$|[-_.])/);
+        let m = s.match(/^(?:chat)?gpt-(\d+)[.-](\d+)(?:$|[-_.])/);
         if (m) return `gpt-${m[1]}.${m[2]}`;
-        m = s.match(/^gpt-(\d+o)(?:$|[-_.])/);
+        m = s.match(/^(?:chat)?gpt-(\d+o)(?:$|[-_.])/);
         if (m) return `gpt-${m[1]}`;
-        m = s.match(/^gpt-(\d+)(?:$|[-_.])/);
+        m = s.match(/^(?:chat)?gpt-(\d+)(?:$|[-_.])/);
         if (m) return `gpt-${m[1]}`;
         m = s.match(/^(o\d+)(?:$|[-_.])/);
         if (m) return m[1];
@@ -516,7 +516,7 @@
     }
 
     function beginOrUpdateTurn(req) {
-        if (!isLikelyTurnPayload(req)) return state.turnSeq;
+        if (!isLikelyTurnPayload(req)) return null;
         const newKey = extractTurnKey(req);
         if (!state.active || (newKey && newKey !== state.turnKey)) {
             resetTurn(newKey);
@@ -747,7 +747,7 @@
             const method = String(init?.method || (typeof Request !== "undefined" && input instanceof Request ? input.method : "") || "GET").toUpperCase();
             const convReq = isConversation(url, method);
             const teleReq = !convReq && isTelemetry(url, method);
-            let capturedTurnSeq = state.turnSeq;
+            let capturedTurnSeq = null;
 
             if (convReq || teleReq) {
                 if (typeof init?.body === "string") {
@@ -772,7 +772,7 @@
 
             const response = await nativeFetch(...args);
 
-            if (convReq && response && typeof response.clone === "function") {
+            if (convReq && capturedTurnSeq != null && response && typeof response.clone === "function") {
                 try { watchStream(response.clone(), capturedTurnSeq); } catch {}
             }
 
@@ -792,7 +792,7 @@
             const method = this.__rcMethod || "GET";
             const convReq = isConversation(url, method);
             const teleReq = !convReq && isTelemetry(url, method);
-            let capturedTurnSeq = state.turnSeq;
+            let capturedTurnSeq = null;
 
             if (convReq || teleReq) {
                 if (typeof body === "string") {
@@ -813,6 +813,7 @@
 
                 this.addEventListener("load", () => {
                     try {
+                        if (convReq && capturedTurnSeq == null) return;
                         const ctx = convReq ? { source: "stream", turnSeq: capturedTurnSeq } : { source: "telemetry" };
                         if (!this.responseType || this.responseType === "text") scanWholeText(this.responseText, ctx);
                         else if (this.responseType === "json") scanObject(this.response, 0, new WeakSet(), ctx);
